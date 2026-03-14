@@ -1,0 +1,17 @@
+<!-- maze.launch: launch stage with a maze_solver node -->
+
+<launch>
+    <node pkg="stage_ros" type="stageros" name="stageros" args="$(find robotcraft_maze)/world/robotcraft_maze_basic.world" />
+
+    <node pkg="robotcraft_maze" type="maze_BASIC_solver" name="maze_BASIC_solver" output="screen" />
+    
+    <!-- Don't forget to create and compile your node and add it here -->
+    <param name="linear_speed" value="0.1" />
+    <param name="angular_speed" value="0.7" />
+    <param name="threshold_distance" value="0.10" />
+    <remap from="/base_scan_1" to="/base_scan_1" /> <!-- Capteur frontal -->
+    <remap from="/base_scan_2" to="/base_scan_2" /> <!-- Capteur gauche -->
+    <remap from="/base_scan_3" to="/base_scan_3" /> <!-- Capteur droit -->
+    <remap from="cmd_vel" to="/cmd_vel" />
+
+</launch>  
