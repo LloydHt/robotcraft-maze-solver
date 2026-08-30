@@ -1,0 +1,32 @@
+version: "3.8"
+
+services:
+  maze-basic:
+    build: .
+    image: robotcraft_maze:noetic
+    container_name: robotcraft_maze_basic
+    working_dir: /catkin_ws
+    environment:
+      - DISPLAY=${DISPLAY:-:0}
+      - QT_X11_NO_MITSHM=1
+      - LIBGL_ALWAYS_SOFTWARE=1
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix
+      - .:/catkin_ws/src/robotcraft_maze
+    command: >
+      bash -lc "source /opt/ros/noetic/setup.bash && cd /catkin_ws && catkin_make && source devel/setup.bash && roslaunch robotcraft_maze maze_BASIC.launch"
+
+  maze-pro:
+    build: .
+    image: robotcraft_maze:noetic
+    container_name: robotcraft_maze_pro
+    working_dir: /catkin_ws
+    environment:
+      - DISPLAY=${DISPLAY:-:0}
+      - QT_X11_NO_MITSHM=1
+      - LIBGL_ALWAYS_SOFTWARE=1
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix
+      - .:/catkin_ws/src/robotcraft_maze
+    command: >
+      bash -lc "source /opt/ros/noetic/setup.bash && cd /catkin_ws && catkin_make && source devel/setup.bash && roslaunch robotcraft_maze maze_PRO.launch"

@@ -1,4 +1,5 @@
 #include <ros/ros.h>
+#include <ros/package.h>
 #include <geometry_msgs/Twist.h>
 #include <geometry_msgs/PoseWithCovarianceStamped.h>
 #include <sensor_msgs/LaserScan.h>
@@ -316,8 +317,13 @@ public:
 int main(int argc, char** argv) {
     ros::init(argc, argv, "wpa_maze_solver");
     try {
-        std::string yaml_file = "/home/lloyd/catkin_ws/src/robotcraft_maze/maps_slam/maze.yaml";
-        std::string pgm_file = "/home/lloyd/catkin_ws/src/robotcraft_maze/maps_slam/maze.pgm";
+        std::string package_path = ros::package::getPath("robotcraft_maze");
+        if (package_path.empty()) {
+            throw std::runtime_error("Unable to find ROS package 'robotcraft_maze'. Check that the workspace is built and sourced.");
+        }
+
+        std::string yaml_file = package_path + "/maps_slam/maze.yaml";
+        std::string pgm_file = package_path + "/maps_slam/maze.pgm";
 
         WPAMazeSolver solver(yaml_file, pgm_file);
         double x_start = -0.224, y_start = 1.822; 

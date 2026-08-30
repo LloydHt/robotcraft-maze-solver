@@ -1,154 +1,200 @@
-# 🤖 Robotcraft Maze Solver — ROS
+# Robotcraft Maze Solver
 
-Autonomous maze solving robot using ROS and Stage Simulator, developed during an internship as part of the [RobotCraft](http://robotcraft.ingeniarius.pt) robotics program.
+This project was developed during an internship in robotics within the RobotCraft program in Portugal. The goal was to design and implement a mobile robot able to solve a maze in simulation using ROS and the Stage simulator.
 
-Two solvers were implemented with increasing complexity:
+The project includes two versions with increasing complexity:
 
----
-
-## 📽️ Demo
-
-| BASIC Solver | PRO Solver |
-|---|---|
-| Wall-following state machine | BFS pathfinding on occupancy grid |
-
-> Videos available in `maze_basic.mp4` and `maze_pro.mp4`
+- BASIC solver: reactive wall-following behavior
+- PRO solver: map-based planning with AMCL and pathfinding
 
 ---
 
-## 🧠 Algorithms
+## Project context
 
-### BASIC Solver — Reactive Wall Following
-A finite state machine (FSM) with 4 states:
+The work was carried out in a ROS Noetic environment and was later adapted to be run in Docker in order to make development and execution more portable and reproducible.
 
-```
-LOST → FOLLOW_WALL → TURN_TO_WALL → AVOID_OBSTACLE
-```
-
-- **LOST** — moves forward until a wall is detected
-- **FOLLOW_WALL** — proportional controller (P) to maintain distance from left wall
-- **TURN_TO_WALL** — turns left to find wall with timeout fallback
-- **AVOID_OBSTACLE** — turns right when front obstacle detected
-
-Features:
-- Moving average filter on left sensor
-- Median filter on front sensor (buffer size 5)
-- Mutex-protected sensor callbacks
-
-### PRO Solver — WPA (Wavefront Propagation Algorithm)
-A map-based planner using AMCL localization:
-
-- Loads occupancy grid map (`.pgm` + `.yaml`)
-- Dilates obstacles by robot radius
-- BFS pathfinding on the grid
-- Follows waypoints with proportional angular control
-- Local obstacle avoidance using LiDAR
+The original project was built around a simulation environment and several ROS nodes controlling the robot, publishing velocity commands, processing laser data, and evaluating map-based navigation.
 
 ---
 
-## 🗂️ Project Structure
+## Solvers implemented
 
-```
-robotcraft_maze/
-├── src/
-│   ├── maze_BASIC_solver.cpp   # FSM wall-following
-│   ├── maze_PRO_solver.cpp     # BFS + AMCL navigation
-│   ├── robot_mover.cpp         # Low-level motion
-│   └── robot_driver1.cpp       # Driver utilities
+### BASIC solver
+
+The BASIC version is a reactive controller based on a finite-state machine. It follows the left wall and reacts to obstacles by switching between motion states.
+
+Main characteristics:
+
+- left wall following
+- obstacle avoidance
+- forward movement until a wall is detected
+- proportional angular correction
+- filtering of sensor data
+
+The logic is implemented in the node dedicated to the basic solver and is designed to work in a simple maze without requiring a global map.
+
+### PRO solver
+
+The PRO version uses a map-based approach. It loads a map in PGM/YAML format, dilates occupied cells according to the robot radius, and computes a path using a wavefront-style propagation strategy.
+
+Main characteristics:
+
+- AMCL localization
+- map loading from YAML + PGM files
+- occupancy grid processing
+- path planning to target points
+- waypoint following
+- local obstacle avoidance
+
+---
+
+## Project structure
+
+```text
+robotcraft-maze-solver/
+├── Dockerfile
+├── docker-compose.yml
+├── run.sh
+├── .dockerignore
+├── README.md
+├── CMakeLists.txt
+├── package.xml
 ├── launch/
-│   ├── maze_BASIC.launch       # Launch basic solver
-│   ├── maze_PRO.launch         # Launch PRO solver
-│   ├── move_base.launch        # Navigation stack
-│   └── gmapping.launch         # SLAM mapping
+│   ├── gmapping.launch
+│   ├── maze_BASIC.launch
+│   ├── maze_PRO.launch
+│   ├── move_base.launch
+│   └── teleop.launch
+├── maps/
+│   ├── my_map.pgm
+│   └── rooms.yaml
+├── maps_slam/
+│   ├── maze.pgm
+│   ├── maze.yaml
+│   ├── maze_map.pgm
+│   ├── maze_map.yaml
+│   ├── my_map.pgm
+│   ├── my_map.yaml
+│   ├── test.pgm
+│   └── test.yaml
 ├── params/
-│   └── move_base/              # Costmap + planner params
-├── maps_slam/                  # SLAM-generated maps (.pgm)
-├── world/                      # Stage simulator worlds
-└── rviz/                       # RViz configurations
+│   ├── move_base_params.yaml
+│   └── move_base/
+├── rviz/
+│   ├── maze.rviz
+│   └── maze_pro.rviz
+├── src/
+│   ├── maze_BASIC_solver.cpp
+│   ├── maze_PRO_solver.cpp
+│   ├── robot_driver1.cpp
+│   ├── robot_mover.cpp
+│   └── ...
+├── world/
+│   ├── robotcraft_maze.world
+│   ├── robotcraft_maze_basic.world
+│   ├── robotcraft2017_robot.inc
+│   ├── robotcraft2018_robot.inc
+│   ├── robotcraft2019_robot.inc
+│   ├── rooms_robots.world
+│   ├── simple_robot.inc
+│   └── ...
+└── README_DOCKER.md
 ```
 
 ---
 
-## 🛠️ Prerequisites
+## Requirements
 
-- ROS Melodic (Ubuntu 18.04)
-- Stage Simulator
-- OpenCV
-- yaml-cpp
-- AMCL (for PRO solver)
-- move_base (for PRO solver)
+- Linux
+- Docker
+- ROS Noetic
+- X11 support for RViz and Stage visualization
+
+This project is intended to run with ROS Noetic and is containerized with Docker to isolate the environment and avoid conflicts with ROS 2 installations on the host machine.
 
 ---
 
-## 🚀 Installation
+## Docker usage
+
+The repository includes a Docker configuration and a launcher script to run either version of the solver.
+
+### Build the image
 
 ```bash
-# Clone into your catkin workspace
-cd ~/catkin_ws/src
-git clone https://github.com/YOUR_USERNAME/robotcraft-maze-solver.git
+docker build -t robotcraft_maze:noetic .
+```
 
-# Install dependencies
-rosdep install --from-paths . --ignore-src -r -y
+### Start the BASIC version
 
-# Build
+```bash
+./run.sh basic
+```
+
+### Start the PRO version
+
+```bash
+./run.sh pro
+```
+
+### Alternative manual launch
+
+```bash
+xhost +local:root
+docker run -it --rm \
+  --name robotcraft_maze_pro \
+  -e DISPLAY=$DISPLAY \
+  -e QT_X11_NO_MITSHM=1 \
+  -e LIBGL_ALWAYS_SOFTWARE=1 \
+  -v /tmp/.X11-unix:/tmp/.X11-unix \
+  -v $(pwd):/catkin_ws/src/robotcraft_maze \
+  -w /catkin_ws \
+  robotcraft_maze:noetic \
+  bash -lc "source /opt/ros/noetic/setup.bash && cd /catkin_ws && catkin_make && source devel/setup.bash && roslaunch robotcraft_maze maze_PRO.launch"
+```
+
+---
+
+## Running the project without Docker
+
+If the environment is already configured with ROS Noetic and the required dependencies, the project can be built and launched directly:
+
+```bash
 cd ~/catkin_ws
 catkin_make
 source devel/setup.bash
-```
-
----
-
-## ▶️ Usage
-
-### BASIC Solver
-```bash
 roslaunch robotcraft_maze maze_BASIC.launch
 ```
 
-### PRO Solver
+or
+
 ```bash
+cd ~/catkin_ws
+catkin_make
+source devel/setup.bash
 roslaunch robotcraft_maze maze_PRO.launch
 ```
 
-### SLAM Mapping (to generate your own map)
-```bash
-roslaunch robotcraft_maze gmapping.launch
-```
+---
+
+## Launch files
+
+The main launch files are:
+
+- maze_BASIC.launch: launches the reactive solver
+- maze_PRO.launch: launches the map-based solver with localization and navigation
+- gmapping.launch: enables mapping generation
+- move_base.launch: navigation stack launch file
 
 ---
 
-## 📡 ROS Topics
+## Notes
 
-| Topic | Type | Description |
-|---|---|---|
-| `/cmd_vel` | `geometry_msgs/Twist` | Robot velocity commands |
-| `/base_scan_1` | `sensor_msgs/LaserScan` | Front laser sensor |
-| `/base_scan_2` | `sensor_msgs/LaserScan` | Left laser sensor |
-| `/base_scan_3` | `sensor_msgs/LaserScan` | Right laser sensor |
-| `/amcl_pose` | `geometry_msgs/PoseWithCovarianceStamped` | Robot localization (PRO) |
+This repository is a ROS 1 project and was originally developed during a robotics internship. Docker was added later to preserve compatibility with ROS Noetic while keeping the host environment independent from ROS 2 installations.
+
+The simulator and visualization tools depend on a graphical environment. On a Linux host, X11 access must be enabled for RViz and Stage to run properly in Docker.
 
 ---
 
-## ⚙️ Parameters (BASIC Solver)
-
-| Parameter | Default | Description |
-|---|---|---|
-| `linear_speed` | 0.5 m/s | Forward speed |
-| `angular_speed` | 0.3 rad/s | Rotation speed |
-| `front_threshold_distance` | 1.4 m | Distance to detect front obstacle |
-| `critical_front_distance` | 0.2 m | Emergency stop distance |
-| `wall_threshold_min` | 0.4 m | Minimum wall following distance |
-| `wall_threshold_max` | 0.6 m | Maximum wall following distance |
-
----
-
-## 📝 Context
-
-Developed during an internship as part of **Task 7** of the RobotCraft robotics program.  
-Base framework by David Portugal, ISR-UC.
-
----
-
-## 📄 License
+## License
 
 MIT

@@ -1,0 +1,13 @@
+.git
+.gitignore
+.github
+.vscode
+**/.git
+**/__pycache__/
+**/*.pyc
+build/
+devel/
+install/
+logs/
+*.log
+.DS_Store
